@@ -116,3 +116,44 @@
     });
   }
 })();
+
+(() => {
+  const mini = document.getElementById('mini-me');
+  const sprite = mini?.querySelector('.mini-sprite');
+  if (!mini || !sprite || !sprite.animate) return;
+  const root = document.documentElement;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let last = -10000, previousSection = null, direction = 1, action = null;
+  function flip(force=false) {
+    if (reduced.matches || root.dataset.motion !== 'on') return;
+    const now = performance.now();
+    if (!force && now-last < 2100) return;
+    last = now;
+    direction *= -1;
+    action?.cancel();
+    sprite.style.animationPlayState='paused';
+    action=sprite.animate([
+      {transform:'translateY(0) scale(1)',offset:0},
+      {transform:'translateY(5px) scale(1.04,.9)',offset:.15},
+      {transform:'translateY(-43px) rotate('+90*direction+'deg) scale(.98)',offset:.36},
+      {transform:'translateY(-65px) rotate('+220*direction+'deg) scale(.91)',offset:.56},
+      {transform:'translateY(-11px) rotate('+360*direction+'deg) scale(1)',offset:.84},
+      {transform:'translateY(0) rotate('+360*direction+'deg) scale(1.06,.94)',offset:.94},
+      {transform:'translateY(0) rotate('+360*direction+'deg) scale(1)',offset:1}
+    ],{duration:860,easing:'linear',fill:'none'});
+    action.onfinish=()=>{sprite.style.animationPlayState='';};
+    action.oncancel=()=>{sprite.style.animationPlayState='';};
+  }
+  mini.addEventListener('click',()=>flip(true));
+  let frame=false;
+  function checkSection(){
+    frame=false;
+    const current=Array.from(document.querySelectorAll('main section[id]')).find(section=>{
+      const r=section.getBoundingClientRect();return r.top<=window.innerHeight*.42&&r.bottom>window.innerHeight*.42;
+    });
+    if (current && previousSection && current.id!==previousSection) flip();
+    if (current) previousSection=current.id;
+  }
+  window.addEventListener('scroll',()=>{if(!frame){frame=true;requestAnimationFrame(checkSection)}},{passive:true});
+  checkSection();
+})();
